@@ -62,8 +62,15 @@ const aizat = {
 
 ---
 
+## 🤝 Let's Connect
+
 <p align="center">
-  <i>"Learn by building. Build by learning."</i>
+  <a href="https://github.com/aizatsaidi"><img src="https://img.shields.io/badge/Follow%20on%20GitHub-0f172a?style=for-the-badge&logo=github&logoColor=white" /></a>
+  <a href="https://www.instagram.com/ezatsaidi/"><img src="https://img.shields.io/badge/Instagram-E4405F?style=for-the-badge&logo=instagram&logoColor=white" /></a>
+</p>
+
+<p align="center">
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=500&size=18&duration=3500&pause=1000&color=22D3EE&center=true&vCenter=true&width=520&lines=Thanks+for+visiting+my+profile!+%F0%9F%92%9C;%22Learn+by+building.+Build+by+learning.%22;Let's+grow+together+%F0%9F%9A%80" alt="Thanks for visiting" />
 </p>
 
 <!-- ====================  FOOTER  ==================== -->
