@@ -50,10 +50,6 @@ const aizat = {
   <img src="https://streak-stats.demolab.com?user=aizatsaidi&theme=tokyonight&hide_border=true&background=0F172A&ring=A78BFA&fire=06B6D4&currStreakLabel=A78BFA" />
 </p>
 
-<p align="center">
-  <img width="100%" src="https://github-readme-activity-graph.vercel.app/graph?username=aizatsaidi&bg_color=0f172a&color=a78bfa&line=06b6d4&point=ffffff&area=true&hide_border=true" />
-</p>
-
 ---
 
 <p align="center">
