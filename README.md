@@ -50,6 +50,16 @@ const aizat = {
   <img src="https://streak-stats.demolab.com?user=aizatsaidi&theme=tokyonight&hide_border=true&background=0F172A&ring=A78BFA&fire=06B6D4&currStreakLabel=A78BFA" />
 </p>
 
+## 🐍 Contribution Snake
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/aizatsaidi/aizatsaidi/output/github-snake-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/aizatsaidi/aizatsaidi/output/github-snake.svg" />
+    <img alt="Contribution snake animation" src="https://raw.githubusercontent.com/aizatsaidi/aizatsaidi/output/github-snake-dark.svg" />
+  </picture>
+</p>
+
 ---
 
 <p align="center">
