@@ -3,8 +3,11 @@
 Real data only: tree heights come from GitHub (languages and contributions).
 Run daily by .github/workflows/forest.yml; the SVGs land on the output branch.
 """
-import json, math, os, random, re, sys, urllib.request
+import base64, io, json, math, os, random, re, sys, urllib.request
+import xml.etree.ElementTree as ET
 from datetime import date
+import resvg_py
+from PIL import Image
 from fontTools.ttLib import TTFont
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
@@ -152,12 +155,49 @@ def scene(h, body, defs="", css="", label="", top=0):
     return {"w": W, "top": top, "h": h - top, "body": body, "defs": defs, "css": css, "label": label}
 
 
+def bake(s, fogs, zoom=1.25):
+    """Turns everything that stands still into flat images, so only the moving parts are redrawn."""
+    ns = "http://www.w3.org/2000/svg"
+    ET.register_namespace("", ns)
+    root, defs, out, still = ET.fromstring(f'<svg xmlns="{ns}">{s["body"]}</svg>'), s["defs"], [], []
+    parts = [ET.tostring(e, "unicode").replace(f' xmlns="{ns}"', "") for e in root]
+    for p in parts:
+        if re.match("<(linear|radial)Gradient", p):
+            defs += p
+
+    def flush():
+        if not still:
+            return
+        png = resvg_py.svg_to_bytes(svg_string=f'<svg xmlns="{ns}" width="{s["w"]}" height="{s["h"]}" viewBox="0 {s["top"]} {s["w"]} {s["h"]}">'
+                                               f'<defs>{fogs}{defs}</defs>{"".join(still)}</svg>', zoom=zoom, skip_system_fonts=True)
+        im, buf = Image.open(io.BytesIO(bytes(png))).convert("RGBA"), io.BytesIO()
+        box = im.getbbox()
+        im.crop(box).save(buf, "WEBP", quality=84, method=6)
+        x0, y0, x1, y1 = (v / zoom for v in box)
+        out.append(f'<image x="{x0:.2f}" y="{y0 + s["top"]:.2f}" width="{x1 - x0:.2f}" height="{y1 - y0:.2f}" preserveAspectRatio="none" '
+                   f'href="data:image/webp;base64,{base64.b64encode(buf.getvalue()).decode()}"/>')
+        still.clear()
+
+    for p in parts:
+        if re.match("<(linear|radial)Gradient", p):
+            continue
+        if 'class="' in p.replace('class="ripple"', ""):
+            flush()
+            out.append(p)
+        else:
+            still.append(p)
+    flush()
+    return {**s, "defs": defs, "body": "".join(out)}
+
+
 def save(name, *placed, w, clip="", over=""):
     """Joins scenes, given as (scene, x, y), into one picture."""
     fogs = ('<radialGradient id="fog"><stop stop-color="#e3f0e8" stop-opacity=".95"/><stop offset=".45" stop-color="#d3e5db" '
             'stop-opacity=".5"/><stop offset="1" stop-color="#c6dccf" stop-opacity="0"/></radialGradient>'
             f'<radialGradient id="fly"><stop stop-color="#fbffd6"/><stop offset=".22" stop-color="{GLOW}"/>'
             f'<stop offset=".3" stop-color="{GLOW}" stop-opacity=".35"/><stop offset="1" stop-color="{GLOW}" stop-opacity="0"/></radialGradient>')
+    if w > 1000:
+        placed = [(bake(s, fogs), x, y) for s, x, y in placed]
     h = max(s["h"] + y for s, _, y in placed)
     css, label = "".join(s["css"] for s, _, _ in placed), ". ".join(s["label"] for s, _, _ in placed)
     defs, body = "", f'<rect width="{w}" height="{h}" fill="{NIGHT}"/>'
@@ -167,7 +207,7 @@ def save(name, *placed, w, clip="", over=""):
         fix = lambda t: re.sub(r'(id="|url\(#)(\w+)', lambda m: m[1] + (f"s{i}" if m[2] in own else "") + m[2], t)
         defs += fix(s["defs"])
         body += f'<svg x="{x}" y="{y}" width="{s["w"]}" height="{s["h"]}" viewBox="0 {s["top"]} {s["w"]} {s["h"]}">{fix(s["body"])}</svg>'
-    body += over
+    body += "".join(f'<rect y="{y - 2}" width="{w}" height="4" fill="{NIGHT}"/>' for y in {y for _, _, y in placed if y}) + over
     os.makedirs(os.path.dirname(f"{OUT}/{name}"), exist_ok=True)
     with open(f"{OUT}/{name}.svg", "w") as fh:
         fh.write(f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
@@ -221,6 +261,7 @@ def valley(wide):
                     for i, (x, y, h, c) in enumerate(((-4, 640, 250, "#153725"), (62, 640, 180, "#1b432d"), (W - 40, 640, 330, "#153725"),
                                                       (W - 128, 640, 235, PINE), (22, 650, 300, PINE), (W + 8, 650, 260, PINE), (128, 650, 120, PINE), (W - 200, 650, 120, "#153725"),
                                                       *(((215, 650, 190, "#153725"), (W - 262, 650, 210, "#1b432d")) if wide else ()))))
+    front = front.replace(' class="sway"', "") if wide else front
     body = (f'<rect width="{W}" height="{H}" fill="url(#sky)"/><ellipse cx="{c}" cy="215" rx="{c + 10}" ry="230" fill="url(#sun)"/>'
             + slope(far, 28, 10, 420, "url(#l1)", 2, 30) + fog(285, 5, 50, .6, 46)
             + slope(mid, 44, 13, 540, "url(#l2)", 3, 38) + fog(375, 5, 50, .4, 38, 70)
@@ -353,7 +394,8 @@ def lake(weeks, total, wide):
         run = run + 1 if c else 0
         best = max(best, run)
     sums = [sum(c for _, c in w) for w in weeks]
-    hi, step = max(sums + [1]), (W - 60) / len(weeks)
+    edge0 = 50 if wide else 30
+    hi, step = max(sums + [1]), (W - 30 - edge0) / len(weeks)
     defs = (grad("bg", (0, NIGHT, 1), (.35, "#0f3326", 1), (.8, "#3d7460", 1), (1, "#7fac99", 1)) + grad("wt", (0, "#5b8f7b", 1), (.3, "#24513f", 1), (1, "#0a1c14", 1))
             + grad("fd", (0, "#fff", .6), (1, "#fff", .04), y1=shore, y2=shore + tall + 14, units="userSpaceOnUse")
             + f'<mask id="m"><rect y="{shore}" width="{W}" height="220" fill="url(#fd)"/></mask>'
@@ -365,7 +407,7 @@ def lake(weeks, total, wide):
     b += slope(lambda x: shore - 82 + 30 * math.sin(x / 130 + 2), 34, 14, shore, "#2c5f4b", 1) + fog(shore - 30, 5, 42, .55, 37)
     trees, hot = "", sums.index(hi)
     for i, s in enumerate(sums):
-        x = 30 + (i + .5) * step
+        x = edge0 + (i + .5) * step
         if s:
             trees += pine(x, shore, 26 + tall * (s / hi) ** .6, .24 if s > hi * .3 else .34)
         else:
@@ -375,13 +417,13 @@ def lake(weeks, total, wide):
                  for y, w in ((y, U(20, 74)) for y in range(shore + 44, shore + tall + 20, 13)))
     b += f'<g mask="url(#m)"><path class="ripple" fill="#07160f" d="{trees}" transform="matrix(1 0 0 -1 0 {2 * shore})"/></g>'
     b += f'<path fill="#081a12" d="{trees}M0 {shore - 5}H{W}v8H0Z"/>'
-    hx, hy = 30 + (hot + .5) * step, shore - 26 - tall
+    hx, hy = edge0 + (hot + .5) * step, shore - 26 - tall
     b += f'<circle class="beat" cx="{hx:.0f}" cy="{hy}" r="16" fill="url(#fly)"/>'
     seen = ""
     for i, w in enumerate(weeks):
         m = date.fromisoformat(w[0][0]).strftime("%b")
         if m != seen and int(w[0][0][8:]) <= 7 and i < len(weeks) - 2:
-            b += text(30 + (i + .5) * step, shore + 27, m, 20, "#e6f3ea", 500, "middle")
+            b += text(edge0 + (i + .5) * step, shore + 27, m, 20, "#e6f3ea", 500, "middle")
             seen = m
     x, y, z = (58, 62, 24) if wide else (40, 70, 25)
     b += text(x, y, f"{total} contributions", 40 if wide else 46, "#ffffff", 800) + text(x, y + 34, "One tree for each week of my past year", z, MIST)
