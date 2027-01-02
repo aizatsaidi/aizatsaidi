@@ -420,14 +420,14 @@ def door(name, title, sub, flip, icon):
     """A glowing mushroom you can click."""
     w, H, cx = W // 2, 250, 210
     so = f'<linearGradient id="so" x2="0" y2="1"><stop stop-color="#1c1912"/><stop offset="1" stop-color="#0d0f0b"/></linearGradient>'
-    so += f'<radialGradient id="gl"><stop stop-color="{GLOW}" stop-opacity=".5"/><stop offset="1" stop-color="{GLOW}" stop-opacity="0"/></radialGradient>' + grad("cap", (0, "#a9d977", 1), (1, "#3f8a4f", 1))
+    so += f'<radialGradient id="gl"><stop stop-color="{GLOW}" stop-opacity=".6"/><stop offset="1" stop-color="{GLOW}" stop-opacity="0"/></radialGradient>' + grad("cap", (0, "#a9d977", 1), (1, "#3f8a4f", 1))
     out = []
     for a in (-.1, .15, 3.0, 3.25):
         root(cx, 152, a, 175, 4, out, 2)
     edge = f'M0 0H{w}V{H}H0Z'
     b = f'<path fill="url(#so)" d="{edge}"/>'
     b += "".join(f'<path d="{d}" fill="none" stroke="#4c4a33" stroke-width="{k:.1f}"/><path class="pulse" style="animation-delay:-{U(0, 6):.1f}s" pathLength="100" d="{d}" fill="none" stroke="{GLOW}" stroke-width="2" stroke-linecap="round"/>' for d, k in out)
-    b += f'<circle class="beat" cx="{cx}" cy="92" r="120" fill="url(#gl)"/>'
+    b += f'<ellipse class="beat" cx="{cx}" cy="98" rx="150" ry="72" fill="url(#gl)"/>'
     b += (f'<path fill="#e9f1d6" d="M{cx - 20} 96Q{cx - 14} 132 {cx - 28} 160Q{cx} 170 {cx + 28} 160Q{cx + 14} 132 {cx + 20} 96Z"/>'
           f'<path fill="url(#cap)" d="M{cx - 92} 100C{cx - 86} 40 {cx - 40} 14 {cx} 14C{cx + 40} 14 {cx + 86} 40 {cx + 92} 100Q{cx} 120 {cx - 92} 100Z"/>'
           f'<g fill="#eefbd0" opacity=".75"><circle cx="{cx - 67}" cy="76" r="7"/><circle cx="{cx + 64}" cy="70" r="9"/><circle cx="{cx - 40}" cy="38" r="5"/><circle cx="{cx + 30}" cy="32" r="5"/></g>{icon}')
