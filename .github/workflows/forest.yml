@@ -21,7 +21,7 @@ jobs:
       - name: Draw the scenes from live GitHub data
         working-directory: forest
         run: |
-          pip install --break-system-packages fonttools==4.60.1 brotli==1.1.0
+          pip install --break-system-packages fonttools==4.60.1 brotli==1.1.0 resvg-py==0.6.0 pillow==13.1.0
           npm pack @fontsource/national-park@6.0.2
           tar xzf fontsource-national-park-6.0.2.tgz --strip-components=2 package/files
           python3 forest.py dist
