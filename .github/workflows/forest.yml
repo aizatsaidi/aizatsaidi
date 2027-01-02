@@ -1,0 +1,35 @@
+name: Grow the forest
+
+on:
+  schedule:
+    - cron: "17 16 * * *" # 00:17 in Malaysia
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  grow:
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Draw the scenes from live GitHub data
+        working-directory: forest
+        run: |
+          pip install --break-system-packages fonttools==4.60.1 brotli==1.1.0
+          npm pack @fontsource/national-park@6.0.2
+          tar xzf fontsource-national-park-6.0.2.tgz --strip-components=2 package/files
+          python3 forest.py dist
+
+      - name: Publish them on the output branch
+        working-directory: forest/dist
+        run: |
+          git init -q -b output
+          git add .
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -qm "Grow the forest"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
