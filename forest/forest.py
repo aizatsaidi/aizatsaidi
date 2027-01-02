@@ -218,63 +218,60 @@ def valley():
          "Muhammad Aizat, computer science student at Universiti Utara Malaysia", clip=f"M0 {H}V18Q0 0 18 0H{W - 18}Q{W} 0 {W} 18V{H}Z")
 
 
-# ---------- 2. the signpost ----------
-def trunk(x, w, H, fill):
-    a = [(x - w / 2 + math.sin(y / 37 + x) * w * .05, y) for y in range(0, H + 1, 24)]
-    b = [(x + w / 2 + math.sin(y / 29 + x) * w * .05, y) for y in range(H, -1, -24)]
-    return f'<path fill="{fill}" d="{poly(a + [(x - w * .8, H + 9), (x + w * .8, H + 9)] + b)}"/>'
+# ---------- 2. the path ----------
+def trunks(xs, w, base, fill):
+    """Tall straight trunks with bare branches, standing at the same distance."""
+    d = twigs = ""
+    for x in xs:
+        k, lean, foot = w * U(.7, 1.25), U(-16, 16), base + U(-8, 10)
+        d += poly([(x + lean - k * .34, -4), (x + lean + k * .34, -4), (x + k * .46, foot - k), (x + k * .8, foot + 4), (x - k * .8, foot + 4), (x - k * .46, foot - k)])
+        for _ in range(int(U(3, 8))):
+            y, s = U(20, base * .72), rnd.choice((-1, 1))
+            x0, L, q = x + lean * (1 - y / base), U(18, 46), min(k * .09, 2.6)
+            x0, a = x0 + s * k * .3, U(-.1, .42)
+            twigs += poly([(x0, y - q), (x0 + s * L * .5, y + L * a * .35 - q * .5), (x0 + s * L, y + L * a), (x0 + s * L * .5, y + L * a * .35 + q * .6), (x0, y + q)])
+    return f'<path fill="{fill}" d="{d}"/><path fill="{fill}" d="{twigs}"/>'
 
 
-def signpost():
-    H = 720
-    signs = [("Kuala Terengganu", "where I grew up", -1), ("Universiti Utara Malaysia", "where I study computer science", 1),
-             ("Human-centered computing", "what I focus on", -1), ("AI, web and mobile", "what pulls me off the path", 1),
-             ("One small project at a time", "how I get there", -1)]
-    defs = (grad("bg", (0, NIGHT, 1), (.22, "#1a4632", 1), (.62, "#5f927d", 1), (.86, "#2c5a44", 1), (1, PINE, 1))
-            + grad("wood", (0, "#7a5635", 1), (.12, "#654527", 1), (1, "#4a311b", 1)) + grad("ray", (0, "#eefbe0", 0), (.25, "#eefbe0", .45), (1, "#eefbe0", 0))
-            + grad("post", (0, "#4d3520", 1), (1, "#2b1d11", 1)))
-    b = f'<rect width="{W}" height="{H}" fill="url(#bg)"/>'
-    for i in range(15):
-        b += trunk(i * 62 + U(-20, 20), U(10, 20), H, "#4b7d68")
-    b += fog(430, 5, 130, .7, 44)
-    for x in (70, 205, 330, 520, 655, 790):
-        b += trunk(x + U(-14, 14), U(24, 34), H, "#2a5842")
-    for i, (x, w) in enumerate(((250, 70), (400, 120), (590, 80))):
-        b += f'<path class="ray" style="animation-delay:-{i * 3}s" fill="url(#ray)" d="M{x} 0L{x + w} 0L{x + w - 150} {H - 90}L{x - 260} {H - 90}Z"/>'
-    b += fog(560, 5, 70, .8, 31, 70) + trunk(18, 74, H, "#0f2a1d") + trunk(826, 88, H, "#0f2a1d")
-    floor = [(x, 655 + 12 * math.sin(x / 90) + U(-3, 3)) for x in range(-10, W + 20, 14)]
-    b += f'<path fill="{PINE}" d="{poly(floor + [(W + 10, H + 5), (-10, H + 5)])}"/>'
-    b += shade(150) + '<path fill="url(#post)" d="M404 118L420 104L436 118L440 690L400 690Z"/>'
-    for i, (big, small, s) in enumerate(signs):
-        y, a = 150 + i * 98, (-1.6, 1.2, -.9, 1.7, -1.3)[i]
-        x0, x1, tip = 92, 720, 42
-        pts = ([(x1, y), (x1 + 4, y + 40), (x1 - 2, y + 82), (x0 + tip, y + 80), (x0, y + 41), (x0 + tip, y + 2)] if s < 0
-               else [(W - x1, y), (W - x1 - 4, y + 40), (W - x1 + 2, y + 82), (W - x0 - tip, y + 80), (W - x0, y + 41), (W - x0 - tip, y + 2)])
-        grain = "".join(f'M{150 + U(0, 60):.0f} {y + g}q{U(120, 200):.0f} {U(-7, 7):.0f} {U(380, 480):.0f} 0' for g in (15, 32, 52, 69))
-        b += (f'<g transform="rotate({a} 420 {y + 41})"><path fill="#0a1a12" opacity=".45" transform="translate(5 9)" d="{poly(pts)}"/>'
-              f'<path fill="url(#wood)" d="{poly(pts)}"/><path stroke="#38240f" stroke-width="1.6" opacity=".5" fill="none" d="{grain}"/>'
-              + text(420, y + 39, big, 37, "#f4ecc6", 800, "middle") + text(420, y + 67, small, 23, "#dccf9e", 500, "middle") + '</g>')
-    # an owl keeps watch
-    b += ('<g><path fill="#31543f" d="M388 108C380 66 388 34 396 20L408 30Q420 25 432 30L444 20C452 34 460 66 452 108Q420 124 388 108Z"/>'
-          '<path fill="#6d8f78" d="M402 74Q420 62 438 74Q440 100 420 110Q400 100 402 74Z"/>'
-          '<path stroke="#16291f" stroke-width="2.4" fill="none" d="M408 80l5 5 5-5M422 80l5 5 5-5M412 92l5 5 5-5"/>'
-          f'<g class="blink"><circle cx="407" cy="49" r="11.5" fill="{GLOW}"/><circle cx="433" cy="49" r="11.5" fill="{GLOW}"/>'
-          f'<g class="look"><circle cx="407" cy="49" r="5.6" fill="{NIGHT}"/><circle cx="433" cy="49" r="5.6" fill="{NIGHT}"/></g></g>'
-          '<path fill="#d9a441" d="M416 56L424 56L420 66Z"/></g>')
-    ferns = ""
-    for x in range(-10, 860, 34):
-        for a in (-62, -34, -8, 20, 48):
-            r, L = math.radians(a + U(-8, 8)), U(34, 62)
-            ex, ey = x + math.sin(r) * L, 690 - math.cos(r) * L
-            ferns += f"M{x - 3} 692Q{x + math.sin(r) * L * .4 - 4:.0f} {690 - math.cos(r) * L * .8:.0f} {ex:.0f} {ey:.0f}Q{x + math.sin(r) * L * .5 + 6:.0f} {690 - math.cos(r) * L * .55:.0f} {x + 3} 692Z"
-    b += f'<path fill="#17402b" d="{ferns}"/>' + f'<path fill="{NIGHT}" d="M0 688H{W}V{H}H0Z"/>'
-    b += "".join(f'<path class="sway" fill="{PINE}" d="{spruce(x, 720, h)}"/>' for x, h in ((20, 120), (806, 150), (745, 84)))
-    b += fireflies(14, 30, 810, 380, 690)
-    save("2-signpost", H, b, defs, """
-.ray{animation:ray 9s ease-in-out infinite alternate}@keyframes ray{from{opacity:.25}to{opacity:.75}}
-.blink{transform-box:fill-box;transform-origin:50% 50%;animation:blink 6.5s infinite}@keyframes blink{0%,46%,50%,91%,95%,to{transform:scaleY(1)}48%,93%{transform:scaleY(.06)}}
-.look{animation:look 13s ease-in-out infinite}@keyframes look{0%,20%,to{transform:translate(0,0)}25%,45%{transform:translate(-4.5px,1px)}52%,72%{transform:translate(4.5px,2px)}78%,92%{transform:translate(0,4px)}}""",
-         "Trail signs: " + "; ".join(f"{a}, {c}" for a, c, _ in signs))
+def spread(n, lo, hi, gap=None):
+    """Evenly scattered positions, leaving a clearing where the light falls."""
+    xs = [lo + (i + U(.15, .85)) * (hi - lo) / n for i in range(n)]
+    return [x for x in xs if not gap or abs(x - gap[0]) > gap[1]]
+
+
+def path():
+    H, fx, fy = 700, 628, 566
+    defs = (grad("bg", (0, "#0d2a1e", 1), (.3, "#2c6049", 1), (.66, "#9fc4b4", 1), (.84, "#6f9f8b", 1), (1, NIGHT, 1))
+            + grad("gr", (0, "#4d7f69", 1), (.35, "#1d4a34", 1), (1, NIGHT, 1)) + grad("sh", (0, NIGHT, .6), (1, NIGHT, 0)) + grad("ft", (0, NIGHT, 0), (1, NIGHT, 1)) + grad("gn", (0, "#12331f", 1), (.6, NIGHT, 1))
+            + grad("wy", (0, "#eaf6e8", .95), (.3, "#a9cbb6", .55), (.85, "#5d8f78", 0))
+            + f'<linearGradient id="lt"><stop stop-color="#08231a" stop-opacity=".9"/><stop offset=".5" stop-color="#0b2b1f" stop-opacity=".66"/><stop offset=".8" stop-color="#0b2b1f" stop-opacity="0"/></linearGradient>'
+            '<radialGradient id="sun"><stop stop-color="#fbfff0" stop-opacity=".95"/><stop offset=".35" stop-color="#eaf6e6" stop-opacity=".55"/><stop offset="1" stop-color="#cfe6d8" stop-opacity="0"/></radialGradient>'
+            '<linearGradient id="ray" x1="1" x2=".35" y2="1"><stop stop-color="#f4fbe6" stop-opacity=".55"/><stop offset="1" stop-color="#f4fbe6" stop-opacity="0"/></linearGradient>')
+    ray = lambda i, a, w: f'<path class="ray" style="animation-delay:-{i * 2.7:.1f}s" fill="url(#ray)" d="M{760 + i * 9} -20L{760 + i * 9 + w * .3:.0f} -20L{760 - a + w} 640L{760 - a} 640Z"/>'
+    b = f'<rect width="{W}" height="{H}" fill="url(#bg)"/><ellipse cx="{fx + 10}" cy="400" rx="330" ry="300" fill="url(#sun)"/>'
+    b += trunks(spread(30, -10, 850), 9, 520, "#86b09e") + fog(430, 5, 110, .6, 52)
+    b += trunks(spread(19, -10, 850, (fx, 22)), 15, 540, "#5a8d77") + ray(0, 420, 70) + ray(1, 250, 46) + fog(500, 5, 70, .7, 41)
+    far = [(x, 548 - 10 * math.sin(x / 110) + U(-2, 2)) for x in range(-10, W + 20, 14)]
+    b += f'<path fill="url(#gr)" d="{poly(far + [(W + 10, H + 4), (-10, H + 4)])}"/>'
+    b += f'<path fill="url(#wy)" d="M{fx - 13} 552C{fx - 16} 580 {fx - 2} 592 {fx - 26} 612C{fx - 58} 636 {fx - 128} 650 {fx - 168} 704L{fx + 20} 704C{fx + 26} 664 {fx + 62} 640 {fx + 44} 610C{fx + 32} 590 {fx + 14} 582 {fx + 14} 552Z"/>'
+    b += trunks(spread(10, -10, 850, (fx, 84)), 25, 578, "#2f624b") + ray(2, 330, 58) + ray(3, 150, 40)
+    b += "".join(f'<path fill="#265640" d="{spruce(x, 590, h)}"/>' for x, h in ((500, 92), (742, 128), (455, 60), (330, 84)))
+    b += fog(566, 6, 40, .75, 33, 60)
+    # one small walker, for scale
+    b += (f'<path fill="url(#sh)" d="M{fx - 7} {fy}L{fx + 7} {fy}L{fx - 18} {fy + 92}L{fx - 52} {fy + 92}Z"/>'
+          f'<g transform="translate({fx} {fy}) scale(1.12)"><path fill="#0b1f16" d="M-3.6 -60C-3.6 -66 4.4 -66 4.4 -60C4.4 -57 3.4 -55 2.4 -54L2.6 -52C7 -51 8.4 -47 8.6 -42L9.4 -28C9.5 -26 7.4 -26 7.2 -28L6.2 -38L5.6 -27L6.6 -2C6.6 0 2.4 0 2.2 -2L.6 -23L-1.8 -12L-3.4 -1C-3.8 1 -7.8 .4 -7.4 -1.8L-5.4 -14L-5 -28L-6.4 -29C-9.6 -30 -10.4 -33 -10.2 -37L-9.8 -46C-9.6 -50 -6.6 -52 -2.4 -52L-2.2 -54C-3 -55 -3.6 -57 -3.6 -60Z"/></g>')
+    near = [(x, 648 + 15 * math.sin(x / 95 + 2) + 34 * math.exp(-((x - 566) / 92) ** 2) + U(-3, 3)) for x in range(-10, W + 20, 12)]
+    blades = "".join(f"M{x:.0f} 690Q{x + U(-3, 3):.0f} {y + 6:.0f} {x + U(-13, 13):.0f} {y - U(6, 30):.0f}Q{x + 3:.0f} {y + 8:.0f} {x + 3:.0f} 690Z"
+                     for x, y in ((px + U(-5, 5), py) for px, py in near for _ in range(3)))
+    b += f'<path fill="url(#gn)" d="{poly(near + [(W + 10, H + 4), (-10, H + 4)])}{blades}"/>'
+    b += trunks([14, 812], 62, 690, "#0a1d14") + f'<rect width="{W}" height="{H}" fill="url(#lt)"/>' + shade(130)
+    b += text(56, 222, "I build technology", 66, "#ffffff") + text(56, 294, "around people.", 66, "#ffffff")
+    for i, s in enumerate(("I'm from Kuala Terengganu. My field", "is human-centered computing. I explore", "AI, web and mobile, one small", "project at a time.")):
+        b += text(59, 354 + i * 38, s, 28, "#d5e8dc")
+    b += f'<rect y="{H - 74}" width="{W}" height="75" fill="url(#ft)"/>' + fireflies(6, 380, 800, 470, 640)
+    save("2-path", H, b, defs, """
+.ray{animation:ray 10s ease-in-out infinite alternate}@keyframes ray{from{opacity:.3}to{opacity:.85}}""",
+         "I build technology around people. I'm from Kuala Terengganu. My field is human-centered computing. I explore AI, web and mobile, one small project at a time.")
 
 
 # ---------- 3. the grove ----------
@@ -439,7 +436,7 @@ def door(name, title, sub, flip, icon):
 def main():
     d = load()
     valley()
-    signpost()
+    path()
     grove(d["langs"])
     lake(d["weeks"], d["total"])
     roots()
